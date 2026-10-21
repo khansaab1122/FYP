@@ -60,6 +60,8 @@ export default function Dashboard({ session, customers, onCustomerSelected, onCu
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  // Ref that always holds the latest scannerStatus — used inside setInterval to avoid stale closures
+  const scannerStatusRef = useRef(scannerStatus);
 
   // Stats
   const owesCount = customers.filter(c => c.balance > 0).length;
@@ -93,6 +95,11 @@ export default function Dashboard({ session, customers, onCustomerSelected, onCu
     }
   }, [regCameraActive, regCameraStream]);
 
+  // Keep ref in sync with scannerStatus state
+  useEffect(() => {
+    scannerStatusRef.current = scannerStatus;
+  }, [scannerStatus]);
+
   // AI Scanner Background Auto-Scan Loop
   useEffect(() => {
     let scanInterval: ReturnType<typeof setInterval>;
@@ -100,7 +107,8 @@ export default function Dashboard({ session, customers, onCustomerSelected, onCu
     if (cameraActive && !verificationBlocked && scannerStatus !== 'matched' && scannerStatus !== 'error') {
       captureAndVerify(true);
       scanInterval = setInterval(() => {
-        if (scannerStatus !== 'scanning') {
+        const currentStatus = scannerStatusRef.current;
+        if (currentStatus !== 'scanning' && currentStatus !== 'matched' && currentStatus !== 'error') {
           captureAndVerify(true);
         }
       }, 3000);
