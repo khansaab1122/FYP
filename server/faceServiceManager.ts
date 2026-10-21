@@ -110,6 +110,14 @@ function clearStalePort(port: number): void {
  * Otherwise, launches uvicorn in the background and waits for it to report ready.
  */
 export async function ensureFaceServiceRunning(): Promise<boolean> {
+  const externalUrl = process.env.PYTHON_FACE_SERVICE_URL || '';
+  if (
+    process.env.VERCEL === '1' ||
+    (externalUrl && !externalUrl.startsWith('http://127') && !externalUrl.startsWith('http://localhost'))
+  ) {
+    return true;
+  }
+
   // Already healthy?
   const alreadyHealthy = await checkFaceServiceHealth(1000);
   if (alreadyHealthy) {

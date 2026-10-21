@@ -837,7 +837,7 @@ async function startServer() {
     console.warn('[Face Service] Background auto-start error:', err);
   });
 
-  if (!isProd) {
+  if (!isProd && !process.env.VERCEL) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -859,4 +859,8 @@ async function startServer() {
   });
 }
 
-startServer();
+export default app;
+
+if (!process.env.VERCEL) {
+  startServer();
+}
