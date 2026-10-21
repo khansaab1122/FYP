@@ -3,7 +3,6 @@ import express from 'express';
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'crypto';
 import path from 'path';
 import dotenv from 'dotenv';
-import { createServer as createViteServer } from 'vite';
 import { MongoClient, type Collection } from 'mongodb';
 import { createTransport } from 'nodemailer';
 import { OAuth2Client } from 'google-auth-library';
@@ -838,6 +837,7 @@ async function startServer() {
   });
 
   if (!isProd && !process.env.VERCEL) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
