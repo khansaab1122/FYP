@@ -827,10 +827,10 @@ app.post('/api/settings', async (req, res) => {
   const db = res.locals.authDb as DbSchema;
   db.profile = {
     ...db.profile,
-    name: name || db.profile.name,
-    category: category || db.profile.category,
-    contact: contact || db.profile.contact,
-    address: address || db.profile.address,
+    name: name !== undefined ? name : db.profile.name,
+    category: category !== undefined ? category : db.profile.category,
+    contact: contact !== undefined ? contact : db.profile.contact,
+    address: address !== undefined ? address : db.profile.address,
     area: area !== undefined ? area : db.profile.area,
   };
   await writeDb(db);
