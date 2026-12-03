@@ -12,6 +12,7 @@ export interface Customer {
   name: string;
   phone: string;
   address: string;
+  area?: string; // Customer ka mohalla/area
   image: string; // Base64 data URI
   creditLimit: number;
   balance: number; // Positive means outstanding credit, negative means surplus
@@ -27,6 +28,7 @@ export interface BusinessProfile {
   category: string;
   contact: string;
   address: string;
+  area?: string; // Owner ka mohalla/area for customer registration validation
 }
 
 export interface UserSession {

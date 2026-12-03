@@ -17,6 +17,7 @@ export default function AdminPanel({ session }: AdminPanelProps) {
   const [bizCategory, setBizCategory] = useState('');
   const [bizContact, setBizContact] = useState('');
   const [bizAddress, setBizAddress] = useState('');
+  const [bizArea, setBizArea] = useState('');
 
   const [savingProfile, setSavingProfile] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
@@ -34,6 +35,7 @@ export default function AdminPanel({ session }: AdminPanelProps) {
         setBizCategory(data.profile.category);
         setBizContact(data.profile.contact);
         setBizAddress(data.profile.address);
+        setBizArea(data.profile.area || '');
       }
     } catch (err) {
       console.error('Error loading settings', err);
@@ -58,7 +60,8 @@ export default function AdminPanel({ session }: AdminPanelProps) {
           name: bizName,
           category: bizCategory,
           contact: bizContact,
-          address: bizAddress
+          address: bizAddress,
+          area: bizArea
         })
       });
       if (res.ok) {
@@ -180,6 +183,24 @@ export default function AdminPanel({ session }: AdminPanelProps) {
                     onChange={(e) => setBizAddress(e.target.value)}
                     className="w-full bg-[#111936] border border-white/5 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none transition-colors"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">
+                    Shop Area / Mohalla (Locality Restriction) *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Gulshan-e-Iqbal, Block 13-D"
+                    value={bizArea}
+                    onChange={(e) => setBizArea(e.target.value)}
+                    className="w-full bg-[#111936] border border-white/5 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none transition-colors"
+                  />
+                  <p className="text-[10px] text-amber-400/80 mt-1.5 flex items-start gap-1.5">
+                    <span className="text-amber-500 font-bold">⚠️</span>
+                    Only customers from this area/mohalla will be allowed to register. Others will be rejected.
+                  </p>
                 </div>
 
                 <div className="pt-4 border-t border-white/5 flex justify-end">

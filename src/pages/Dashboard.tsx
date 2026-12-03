@@ -37,10 +37,12 @@ export default function Dashboard({ session, customers, onCustomerSelected, onCu
   const [newCustName, setNewCustName] = useState('');
   const [newCustPhone, setNewCustPhone] = useState('');
   const [newCustAddress, setNewCustAddress] = useState('');
+  const [newCustArea, setNewCustArea] = useState('');
   const [newCustLimit, setNewCustLimit] = useState('25000');
   const [newCustImg, setNewCustImg] = useState(''); // Base64 data
   const [customerSaveError, setCustomerSaveError] = useState('');
   const [isSavingCustomer, setIsSavingCustomer] = useState(false);
+  const [businessProfile, setBusinessProfile] = useState<{ area?: string } | null>(null);
 
   // Add Customer Camera States
   const [regCameraActive, setRegCameraActive] = useState(false);
@@ -67,6 +69,14 @@ export default function Dashboard({ session, customers, onCustomerSelected, onCu
   const owesCount = customers.filter(c => c.balance > 0).length;
   const totalCreditSum = customers.reduce((sum, c) => sum + (c.balance > 0 ? c.balance : 0), 0);
   const activeTemplateCount = customers.filter(c => c.image && c.image.length > 50).length;
+
+  // Fetch business profile to get owner's area for registration validation
+  useEffect(() => {
+    fetch('/api/settings')
+      .then(r => r.json())
+      .then(data => setBusinessProfile(data.profile || null))
+      .catch(() => {});
+  }, []);
 
   // Cleanup camera stream
   useEffect(() => {
@@ -371,12 +381,24 @@ export default function Dashboard({ session, customers, onCustomerSelected, onCu
     e.preventDefault();
     const name = newCustName.trim();
     const phone = newCustPhone.trim();
-     if (!/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(name)) {
+    const area = newCustArea.trim();
+    
+    if (!/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(name)) {
       setCustomerSaveError('Enter a name using letters only.');
       return;
     }
     if (!/^\d{11}$/.test(phone)) {
       setCustomerSaveError('Enter an 11-digit phone number using digits only.');
+      return;
+    }
+    
+    // Area validation - customer must be from owner's area
+    if (!area) {
+      setCustomerSaveError('Please select your area/mohalla.');
+      return;
+    }
+    if (businessProfile?.area && area !== businessProfile.area) {
+      setCustomerSaveError(`Sorry, you are not from our locality (${businessProfile.area}). Registration is only available for local customers.`);
       return;
     }
 
@@ -391,6 +413,7 @@ export default function Dashboard({ session, customers, onCustomerSelected, onCu
           name,
           phone,
           address: newCustAddress,
+          area,
           creditLimit: Number(newCustLimit),
           image: newCustImg // registered face template
         })
@@ -404,12 +427,13 @@ export default function Dashboard({ session, customers, onCustomerSelected, onCu
       setNewCustName('');
       setNewCustPhone('');
       setNewCustAddress('');
+      setNewCustArea('');
+      setNewCustLimit('25000');
       setNewCustImg('');
       setShowAddForm(false);
-      stopRegCamera();
       onRefreshData();
-    } catch (error) {
-      setCustomerSaveError(error instanceof Error ? error.message : 'Could not save customer. Please try again.');
+    } catch (err: any) {
+      setCustomerSaveError(err.message || 'Failed to register customer.');
     } finally {
       setIsSavingCustomer(false);
     }
@@ -718,6 +742,27 @@ export default function Dashboard({ session, customers, onCustomerSelected, onCu
                     onChange={(e) => setNewCustAddress(e.target.value)}
                     className="w-full bg-[#111936] border border-white/5 focus:border-blue-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Area/Mohalla*</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder={businessProfile?.area ? `e.g. ${businessProfile.area}` : 'Enter your mohalla/area'}
+                    value={newCustArea}
+                    onChange={(e) => setNewCustArea(e.target.value)}
+                    className="w-full bg-[#111936] border border-white/5 focus:border-blue-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                  />
+                  {businessProfile?.area ? (
+                    <p className="text-[9px] text-amber-400/80 mt-1">
+                      ⚠️ Only customers from <span className="text-emerald-400 font-bold">{businessProfile.area}</span> can register.
+                    </p>
+                  ) : (
+                    <p className="text-[9px] text-slate-500 mt-1">
+                      Set your shop area in Settings to enable locality restriction.
+                    </p>
+                  )}
                 </div>
 
                 <div>

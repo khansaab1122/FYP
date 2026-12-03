@@ -599,7 +599,7 @@ app.get('/api/customers', async (req, res) => {
 });
 
 app.post('/api/customers', async (req, res) => {
-  const { name, phone, address, image, creditLimit } = req.body;
+  const { name, phone, address, area, image, creditLimit } = req.body;
   if (typeof name !== 'string' || !/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(name.trim())) {
     return res.status(400).json({ error: 'Customer name must contain letters only.' });
   }
@@ -608,11 +608,20 @@ app.post('/api/customers', async (req, res) => {
   }
 
   const db = res.locals.authDb as DbSchema;
+
+  // Area/Mohalla validation — only allow customers from the owner's registered area
+  if (db.profile.area && typeof area === 'string' && area.trim() !== db.profile.area.trim()) {
+    return res.status(403).json({
+      error: `Sorry, you are not from our locality (${db.profile.area}). Registration is only available for local customers.`
+    });
+  }
+
   const newCustomer: Customer = {
     id: 'cust_' + Math.floor(Math.random() * 1000000),
     name: name.trim(),
     phone,
     address: address || '',
+    area: area || '',
     image: image || '',
     creditLimit: Number(creditLimit) || 10000,
     balance: 0,
@@ -627,7 +636,7 @@ app.post('/api/customers', async (req, res) => {
 
 const updateCustomerHandler = async (req: express.Request, res: express.Response) => {
   const { id } = req.params;
-  const { name, phone, address, image, creditLimit } = req.body;
+  const { name, phone, address, area, image, creditLimit } = req.body;
   if (name !== undefined && (typeof name !== 'string' || !/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(name.trim()))) {
     return res.status(400).json({ error: 'Customer name must contain letters only.' });
   }
@@ -646,6 +655,7 @@ const updateCustomerHandler = async (req: express.Request, res: express.Response
     name: name !== undefined ? name.trim() : db.customers[custIndex].name,
     phone: phone !== undefined ? phone.trim() : db.customers[custIndex].phone,
     address: address !== undefined ? address : db.customers[custIndex].address,
+    area: area !== undefined ? area : db.customers[custIndex].area,
     image: image !== undefined ? image : db.customers[custIndex].image,
     creditLimit: creditLimit !== undefined ? Number(creditLimit) : db.customers[custIndex].creditLimit,
   };
@@ -813,7 +823,7 @@ app.get('/api/settings', async (req, res) => {
 });
 
 app.post('/api/settings', async (req, res) => {
-  const { name, category, contact, address } = req.body;
+  const { name, category, contact, address, area } = req.body;
   const db = res.locals.authDb as DbSchema;
   db.profile = {
     ...db.profile,
@@ -821,6 +831,7 @@ app.post('/api/settings', async (req, res) => {
     category: category || db.profile.category,
     contact: contact || db.profile.contact,
     address: address || db.profile.address,
+    area: area !== undefined ? area : db.profile.area,
   };
   await writeDb(db);
   res.json(db.profile);
